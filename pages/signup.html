@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Sign Up</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <div id="alert"></div>
+
+    <div class="form-container">
+        <h2 id="form-title">Create Your Account</h2>
+        <p id="role-display" style="text-align: center; color: var(--secondary-color); margin-bottom: 20px;"></p>
+
+        <form id="signup-form">
+            <div class="form-group">
+                <label for="full-name">Full Name</label>
+                <input type="text" id="full-name" required>
+                <span class="form-error" id="name-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" required>
+                <span class="form-error" id="email-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+                <span class="form-error" id="password-error"></span>
+                <small>Minimum 6 characters</small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm-password">Confirm Password</label>
+                <input type="password" id="confirm-password" required>
+                <span class="form-error" id="confirm-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sign Up</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <p>Already have an account? <a href="signin.html"
+                    style="color: var(--primary-color); text-decoration: none;">Sign In</a></p>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="landing-page.html" style="color: var(--primary-color); text-decoration: none;">← Back to Home</a>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <script>
+        let pageReady = false;
+        const formTitle = document.getElementById('form-title');
+        const roleDisplay = document.getElementById('role-display');
+        const form = document.getElementById('signup-form');
+
+        function setupSignupPage() {
+            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                setTimeout(setupSignupPage, 100);
+                return;
+            }
+            pageReady = true;
+            const userRole = sessionStorage.getItem('userRole') || 'customer';
+            if (userRole === 'client') {
+                formTitle.textContent = 'Admin - Create Account';
+                roleDisplay.textContent = ' Signing up as: Admin/Client';
+            } else {
+                formTitle.textContent = 'Customer - Create Account';
+                roleDisplay.textContent = ' Signing up as: Customer';
+            }
+        }
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            if (!pageReady) {
+                alert('Please wait, Firebase is initializing...');
+                return;
+            }
+            e.preventDefault();
+
+            const fullName = document.getElementById('full-name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            
+            if (!fullName || !email || !password || !confirmPassword) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showAlert('Password must be at least 6 characters', 'error');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showAlert('Passwords do not match', 'error');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('.btn');
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Creating account...';
+
+                await signUp(email, password, fullName);
+
+                localStorage.setItem('userLoggedIn', 'true');
+            } catch (error) {
+                console.error('Signup error:', error);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Sign Up';
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupSignupPage);
+        } else {
+            setupSignupPage();
+        }
+    </script>
+</body>
+
+</html>

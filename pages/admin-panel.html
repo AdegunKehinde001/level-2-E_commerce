@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Admin Panel</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav>
+        <div class="brand">ShopHub - Admin Panel</div>
+        <ul class="nav-links">
+            <li><a href="#" onclick="loadMyProducts(); return false;">My Products</a></li>
+            <li><a href="#" onclick="loadAddProduct(); return false;">Add Product</a></li>
+            <li><a href="#" onclick="signOut(); return false;">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <div id="alert"></div>
+
+    <div class="dashboard">
+        <div class="sidebar">
+            <h3>Admin Menu</h3>
+            <div class="sidebar-item active" onclick="loadAddProduct()">➕ Add New Product</div>
+            <div class="sidebar-item" onclick="loadMyProducts()">📦 My Products</div>
+            <div class="sidebar-item" onclick="loadStats()">📊 Statistics</div>
+        </div>
+
+        <div class="main-content">
+            <div id="add-product-section">
+                <h2>Add New Product</h2>
+                <form id="product-form">
+                    <div class="form-group">
+                        <label for="product-name">Product Name</label>
+                        <input type="text" id="product-name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-category">Category</label>
+                        <select id="product-category" required>
+                            <option value="">Select Category</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Fashion">Fashion</option>
+                            <option value="Home & Garden">Home & Garden</option>
+                            <option value="Sports">Sports</option>
+                            <option value="Books">Books</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-description">Description</label>
+                        <textarea id="product-description" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-price">Price ($)</label>
+                        <input type="number" id="product-price" step="0.01" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-stock">Stock Quantity</label>
+                        <input type="number" id="product-stock" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-image">Product Image</label>
+                        <input type="file" id="product-image" accept="image/*" required>
+                        <small>Recommended size: 500x500px</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Add Product</button>
+                </form>
+            </div>
+
+            <div id="my-products-section" style="display: none;">
+                <h2>My Products</h2>
+                <div id="products-container"></div>
+            </div>
+
+            <div id="stats-section" style="display: none;">
+                <h2>Statistics</h2>
+                <div id="stats-container"
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                    <div
+                        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                        <h3 id="total-products">0</h3>
+                        <p>Total Products</p>
+                    </div>
+                    <div
+                        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                        <h3 id="total-stock">0</h3>
+                        <p>Total Stock</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/products.js"></script>
+    <script src="../js/cart.js"></script>
+
+    <script>
+        sessionStorage.setItem('userRole', 'client');
+
+        function setupAdminPage() {
+            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                setTimeout(setupAdminPage, 100);
+                return;
+            }
+
+            firebase.auth().onAuthStateChanged((user) => {
+                if (!user) {
+                    window.location.href = 'signin.html';
+                } else {
+                    currentUser = user;
+                    console.log('Admin page loaded for user:', user.email);
+                }
+            });
+        }
+
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!currentUser) {
+                showAlert('Please wait, authenticating...', 'error');
+                setTimeout(() => {
+                    if (!currentUser) {
+                        showAlert('Authentication failed. Please sign in again.', 'error');
+                        window.location.href = 'signin.html';
+                    }
+                }, 500);
+                return;
+            }
+
+            const fileInput = document.getElementById('product-image');
+            const file = fileInput.files[0];
+            const form = e.target;
+            const productId = form.dataset.productId;
+            const existingImage = form.dataset.existingImage;
+            const submitBtn = e.target.querySelector('.btn');
+
+            // For updates, image is optional
+            if (!file && !productId) {
+                showAlert('Please select an image', 'error');
+                return;
+            }
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.textContent = productId ? 'Updating...' : 'Uploading...';
+
+                let imageUrl = existingImage; 
+
+                
+                if (file) {
+                    imageUrl = await uploadProductImage(file);
+                }
+
+                if (!imageUrl) {
+                    showAlert('Failed to upload image. Please try again.', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = productId ? 'Update Product' : 'Add Product';
+                    return;
+                }
+
+                const productData = {
+                    name: document.getElementById('product-name').value.trim(),
+                    category: document.getElementById('product-category').value,
+                    description: document.getElementById('product-description').value.trim(),
+                    price: parseFloat(document.getElementById('product-price').value),
+                    stock: parseInt(document.getElementById('product-stock').value),
+                    image: imageUrl
+                };
+
+                if (!productData.name || !productData.category || !productData.description || !productData.price || productData.stock < 0) {
+                    showAlert('Please fill in all fields correctly', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = productId ? 'Update Product' : 'Add Product';
+                    return;
+                }
+
+                if (productId) {
+                    productData.id = productId;
+                }
+
+                console.log('Saving product:', productData);
+
+                await saveProduct(productData);
+
+                e.target.reset();
+                delete form.dataset.productId;
+                delete form.dataset.existingImage;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Add Product';
+
+                await loadMyProducts();
+            } catch (error) {
+                console.error('Error saving product:', error);
+                showAlert('Error saving product: ' + error.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = productId ? 'Update Product' : 'Add Product';
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupAdminPage);
+        } else {
+            setupAdminPage();
+        }
+    </script>
+</body>
+
+</html>

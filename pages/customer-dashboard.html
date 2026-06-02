@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Customer Dashboard</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav>
+        <div class="brand">ShopHub</div>
+        <ul class="nav-links">
+            <li><a href="#" onclick="loadShop(); return false;">Shop</a></li>
+            <li><a href="cart.html" class="cart-icon">🛒 <span id="cart-count" class="cart-badge"
+                        style="display: none;">0</span></a></li>
+            <li><a href="#" onclick="signOut(); return false;">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <div id="alert"></div>
+
+    <div style="padding: 30px;">
+        <h1>Welcome to ShopHub</h1>
+
+        <div style="display: grid; grid-template-columns: 200px 1fr; gap: 30px; margin-bottom: 30px;">
+            <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <h3>Filters</h3>
+
+                <div class="form-group">
+                    <label for="category-filter">Category</label>
+                    <select id="category-filter" onchange="applyFilters()">
+                        <option value="">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Fashion">Fashion</option>
+                        <option value="Home & Garden">Home & Garden</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Books">Books</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="price-filter">Max Price</label>
+                    <input type="number" id="price-filter" placeholder="No limit" onchange="applyFilters()">
+                </div>
+
+                <button class="btn btn-secondary" style="width: 100%;" onclick="resetFilters()">Reset Filters</button>
+            </div>
+
+            <div>
+                <div id="products-container" class="products-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/products.js"></script>
+    <script src="../js/cart.js"></script>
+
+    <script>
+        sessionStorage.setItem('userRole', 'customer');
+
+        function setupCustomerPage() {
+            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                setTimeout(setupCustomerPage, 100);
+                return;
+            }
+            firebase.auth().onAuthStateChanged((user) => {
+                if (!user) {
+                    window.location.href = 'signin.html';
+                } else {
+                    loadShop();
+                    updateCartBadge();
+                }
+            });
+        }
+
+        async function loadShop() {
+            console.log('Loading shop...');
+            const products = await getAllProducts();
+            console.log('Products to display:', products);
+            displayProducts(products);
+        }
+
+        async function applyFilters() {
+            const category = document.getElementById('category-filter').value;
+            const maxPrice = parseFloat(document.getElementById('price-filter').value) || null;
+
+            const filters = {};
+            if (category) filters.category = category;
+            if (maxPrice) filters.maxPrice = maxPrice;
+
+            const products = await getAllProducts(filters);
+            displayProducts(products);
+        }
+
+        function resetFilters() {
+            document.getElementById('category-filter').value = '';
+            document.getElementById('price-filter').value = '';
+            loadShop();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupCustomerPage);
+        } else {
+            setupCustomerPage();
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Shopping Cart</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <nav>
+        <div class="brand">ShopHub</div>
+        <ul class="nav-links">
+            <li><a href="customer-shop.html">Shop</a></li>
+            <li><a href="cart.html" class="cart-icon">🛒 <span id="cart-count" class="cart-badge"
+                        style="display: none;">0</span></a></li>
+            <li><a href="#" onclick="signOut(); return false;">Sign Out</a></li>
+        </ul>
+    </nav>
+
+    <div id="alert"></div>
+
+    <div class="cart-container">
+        <div class="cart-items" id="cart-items">
+        </div>
+
+        <div id="cart-summary">
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/products.js"></script>
+    <script src="../js/cart.js"></script>
+
+    <script>
+        firebase.auth().onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = 'auth.html';
+            } else {
+                loadCart();
+            }
+        });
+    </script>
+</body>
+
+</html>

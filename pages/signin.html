@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Sign In</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <div id="alert"></div>
+
+    <div class="form-container">
+        <h2 id="form-title">Sign In</h2>
+        <p id="role-display" style="text-align: center; color: var(--secondary-color); margin-bottom: 20px;"></p>
+
+        <form id="signin-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" required>
+                <span class="form-error" id="email-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+                <span class="form-error" id="password-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <p>Don't have an account? <a href="signup.html"
+                    style="color: var(--primary-color); text-decoration: none;">Sign Up</a></p>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="landing-page.html" style="color: var(--primary-color); text-decoration: none;">← Back to Home</a>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <script>
+        let pageReady = false;
+        const formTitle = document.getElementById('form-title');
+        const roleDisplay = document.getElementById('role-display');
+        const form = document.getElementById('signin-form');
+
+        function setupSigninPage() {
+            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                setTimeout(setupSigninPage, 100);
+                return;
+            }
+            pageReady = true;
+            const userRole = sessionStorage.getItem('userRole') || 'customer';
+            if (userRole === 'client') {
+                formTitle.textContent = 'Admin - Sign In';
+                roleDisplay.textContent = '👤 Signing in as: Admin/Client';
+            } else {
+                formTitle.textContent = 'Customer - Sign In';
+                roleDisplay.textContent = ' Signing in as: Customer';
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            if (!pageReady) {
+                alert('Please wait, Firebase is initializing...');
+                return;
+            }
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+
+            const submitBtn = e.target.querySelector('.btn');
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing in...';
+
+                await signIn(email, password);
+
+                localStorage.setItem('userLoggedIn', 'true');
+            } catch (error) {
+                console.error('Signin error:', error);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Sign In';
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupSigninPage);
+        } else {
+            setupSigninPage();
+        }
+    </script>
+</body>
+
+</html>

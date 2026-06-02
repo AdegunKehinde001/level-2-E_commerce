@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Authentication</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <div id="alert"></div>
+
+    <div class="form-container">
+        <h2 id="form-title">Sign In</h2>
+
+        <form id="auth-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" required>
+                <span class="form-error" id="email-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+                <span class="form-error" id="password-error"></span>
+            </div>
+
+            <div id="signup-fields" style="display: none;">
+                <div class="form-group">
+                    <label for="full-name">Full Name</label>
+                    <input type="text" id="full-name">
+                    <span class="form-error" id="name-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input type="password" id="confirm-password">
+                    <span class="form-error" id="confirm-error"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <p id="toggle-text">Don't have an account? <a href="#" id="toggle-link"
+                    style="color: var(--primary-color); text-decoration: none; cursor: pointer;">Sign Up</a></p>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="../index.html" style="color: var(--primary-color); text-decoration: none;">← Back to Home</a>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-storage-compat.js"></script>
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <script>
+        let isSignUp = false;
+        const userRole = sessionStorage.getItem('userRole') || 'customer';
+        const formTitle = document.getElementById('form-title');
+        const toggleText = document.getElementById('toggle-text');
+        const signupFields = document.getElementById('signup-fields');
+        const form = document.getElementById('auth-form');
+
+        if (userRole === 'client') {
+            formTitle.textContent = 'Client - Sign In';
+        } else {
+            formTitle.textContent = 'Customer - Sign In';
+        }
+
+        function toggleAuthMode(e) {
+            if (e.target.tagName === 'A') {
+                e.preventDefault();
+            }
+            isSignUp = !isSignUp;
+
+            if (isSignUp) {
+                formTitle.textContent = userRole === 'client' ? 'Client - Sign Up' : 'Customer - Sign Up';
+                signupFields.style.display = 'block';
+                toggleText.innerHTML = 'Already have an account? <a href="#" style="color: var(--primary-color); text-decoration: none; cursor: pointer;">Sign In</a>';
+                document.querySelector('.btn').textContent = 'Sign Up';
+            } else {
+                formTitle.textContent = userRole === 'client' ? 'Client - Sign In' : 'Customer - Sign In';
+                signupFields.style.display = 'none';
+                toggleText.innerHTML = 'Don\'t have an account? <a href="#" style="color: var(--primary-color); text-decoration: none; cursor: pointer;">Sign Up</a>';
+                document.querySelector('.btn').textContent = 'Sign In';
+            }
+        }
+
+        // Event delegation - listen on parent for link clicks
+        toggleText.addEventListener('click', toggleAuthMode);
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Validation
+            if (!email || !password) {
+                showAlert('Please fill in all required fields', 'error');
+                return;
+            }
+
+            if (isSignUp) {
+                const fullName = document.getElementById('full-name').value.trim();
+                const confirmPassword = document.getElementById('confirm-password').value;
+
+                if (!fullName) {
+                    showAlert('Please enter your full name', 'error');
+                    return;
+                }
+
+                if (password !== confirmPassword) {
+                    showAlert('Passwords do not match', 'error');
+                    return;
+                }
+
+                if (password.length < 6) {
+                    showAlert('Password must be at least 6 characters', 'error');
+                    return;
+                }
+
+                try {
+                    document.querySelector('.btn').disabled = true;
+                    document.querySelector('.btn').textContent = 'Creating account...';
+
+                    await signUp(email, password, fullName);
+                } catch (error) {
+                    document.querySelector('.btn').disabled = false;
+                    document.querySelector('.btn').textContent = 'Sign Up';
+                }
+            } else {
+                try {
+                    document.querySelector('.btn').disabled = true;
+                    document.querySelector('.btn').textContent = 'Signing in...';
+
+                    await signIn(email, password);
+                } catch (error) {
+                    document.querySelector('.btn').disabled = false;
+                    document.querySelector('.btn').textContent = 'Sign In';
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopHub - Ecommerce Platform</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="landing-container">
+        <div class="landing-content">
+            <h1>Welcome to ShopHub</h1>
+            <p>Your All-in-One Ecommerce Platform</p>
+
+            <div class="role-selection">
+                <div class="role-card">
+                    <h2>For Clients</h2>
+                    <p>Manage and upload your products</p>
+                    <button onclick="goToAuth('client')" class="btn btn-primary">Client Dashboard</button>
+                </div>
+
+                <div class="role-card">
+                    <h2>For Customers</h2>
+                    <p>Browse and shop amazing products</p>
+                    <button onclick="goToAuth('customer')" class="btn btn-secondary">Shop Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goToAuth(role) {
+            sessionStorage.setItem('userRole', role);
+            window.location.href = 'pages/landing-page.html';
+        }
+    </script>
+</body>
+
+</html>
